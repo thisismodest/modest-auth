@@ -46,8 +46,7 @@ modest-auth does the least that sign-in needs, the same way every time:
 
 - **No runtime dependencies.** Only Node's own `crypto` and `node:sqlite`. Nothing
   else to trust, update, or have compromised.
-- **Few features, and no options that change how secure it is.** The secure way is
-  the only way.
+- **Few features, and no options that change how secure it is.**
 - **Hard to use wrongly.** The routes come ready-made, with the checks an app could
   forget built in.
 - **Small.** About 3,000 lines of source: only what sign-in needs.
