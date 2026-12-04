@@ -132,11 +132,13 @@
             the work, which leaves a 256-bit token as hard to guess as a 128-bit one: still out of reach.
           </p>
           <p>
-            Passkeys are the exception. They're checked with the signatures today's devices make (Ed25519,
-            P-256, and RSA), and a large enough quantum computer would break all three. Post-quantum passkeys
-            (ML-DSA) are on the <a href="https://github.com/thisismodest/modest-auth/blob/main/ROADMAP.md">roadmap</a>.
-            Until then, a site that signs in by link and password alone uses no public-key cryptography in
-            modest-auth at all. The connection itself (HTTPS) is the site's own to set up.
+            Passkeys are post-quantum where the device can make them. modest-auth asks for ML-DSA first, the
+            post-quantum signature NIST standardised, so a device that can make an ML-DSA passkey does. Few can
+            yet (1Password can, from version 8.12.44), so most still make the kinds every device makes today
+            (Ed25519, P-256, or RSA), which a large enough quantum computer would break. A passkey keeps the kind
+            it was made as: to move to a post-quantum one, add it and remove the old one. A site that signs in by
+            link and password alone uses no public-key cryptography in modest-auth at all. The connection itself
+            (HTTPS) is the site's own to set up.
           </p>
         </section>
 

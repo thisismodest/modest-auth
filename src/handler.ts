@@ -124,6 +124,9 @@ const TOO_SLOW = "deliver didn't finish in 30 seconds: pass its signal on to the
 
 /** The largest body a route reads. */
 const BODY_LIMIT = 4096;
+/** The largest a passkey's routes read: a post-quantum (ML-DSA) passkey's signature or key is up to 4.6KB, 6.2KB as base64url. */
+const PASSKEY_BODY_LIMIT = 8192;
+const PASSKEY_BODIES = new Set(["add-passkey", "sign-in-with-passkey"]);
 
 /** Every answer's headers: JSON, never kept, and never read as anything else (the Node adapter's own failures use them too). */
 export const HEADERS = {
@@ -144,16 +147,16 @@ function reply(status: number, body: unknown, cookies?: string | string[], retry
 const refuse = (status: number, code: string, message: string, retryAfter?: number) => reply(status, { error: { code, message } }, undefined, retryAfter);
 
 /** A small JSON object of strings (an empty body counts as {}), or why not. */
-async function readBody(request: Request): Promise<Record<string, string> | Response> {
+async function readBody(request: Request, limit: number): Promise<Record<string, string> | Response> {
   // Read already, by a body parser in front: a mistake in how the handler is mounted, said plainly (or every route would see no fields).
   if (request.bodyUsed) throw new Error(BODY_READ);
   // Exactly JSON, with nothing but a charset after it: not "application/jsonx", nor two types run together
   const type = (request.headers.get("content-type") ?? "").toLowerCase();
   if (!/^application\/json\s*(;\s*charset=[\w-]+\s*)?$/.test(type)) return refuse(415, "json-only", "Send JSON.");
-  if (Number(request.headers.get("content-length") ?? 0) > BODY_LIMIT) return refuse(413, "too-large", "That's too large.");
+  if (Number(request.headers.get("content-length") ?? 0) > limit) return refuse(413, "too-large", "That's too large.");
   let bytes: Buffer | "too-large";
   try {
-    bytes = await readAtMost(request.body, BODY_LIMIT);
+    bytes = await readAtMost(request.body, limit);
   } catch {
     // The client went away mid-body.
     return refuse(400, "incomplete", "The request didn't arrive whole.");
@@ -464,7 +467,7 @@ export function createHandler(auth: Auth, options: HandlerOptions): Handler {
       checkProxies(trace, address);
       const from = trace.key;
       if (from === "unknown") return refuse(400, "no-address", "Where the request came from isn't known.");
-      const body = await readBody(request);
+      const body = await readBody(request, PASSKEY_BODIES.has(which) ? PASSKEY_BODY_LIMIT : BODY_LIMIT);
       if (body instanceof Response) return body;
       try {
         return await route(request, body, from);

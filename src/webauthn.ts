@@ -158,12 +158,22 @@ export function readAuthenticatorData(bytes: Buffer): AuthenticatorData {
 }
 
 // ---------------------------------------------------------------------------
-// Public keys (COSE, RFC 9053), three algorithms
+// Public keys (COSE, RFC 9053 and RFC 9964), six algorithms
 // ---------------------------------------------------------------------------
 
-/** The algorithms taken, by their COSE numbers: EdDSA (Ed25519), ES256 (P-256), and RS256 (RSA, 2048 bits at least). */
-export const ALGORITHMS = { EdDSA: -8, ES256: -7, RS256: -257 } as const;
+/**
+ * The algorithms taken, by their COSE numbers, most wanted first (a device makes the first it can): ML-DSA, which a
+ * quantum computer can't break, at each of its three sizes; then EdDSA (Ed25519), ES256 (P-256), and RS256 (RSA,
+ * 2048 bits at least), which every device makes today.
+ */
+export const ALGORITHMS = { "ML-DSA-65": -49, "ML-DSA-87": -50, "ML-DSA-44": -48, EdDSA: -8, ES256: -7, RS256: -257 } as const;
 export type Algorithm = (typeof ALGORITHMS)[keyof typeof ALGORITHMS];
+/** Each ML-DSA size: its name, and its public key's length in bytes (FIPS 204). */
+const ML_DSA = new Map<number, { name: string; bytes: number }>([
+  [-48, { name: "ML-DSA-44", bytes: 1312 }],
+  [-49, { name: "ML-DSA-65", bytes: 1952 }],
+  [-50, { name: "ML-DSA-87", bytes: 2592 }],
+]);
 const TAKEN: readonly number[] = Object.values(ALGORITHMS);
 const isAlgorithm = (n: unknown): n is Algorithm => typeof n === "number" && TAKEN.includes(n);
 
@@ -175,7 +185,7 @@ function bytesOf(key: Map<number | string, Cbor>, label: number, length?: number
 }
 
 /**
- * A COSE public key as a Node key, and its algorithm: only the three taken, each with the key type, curve, and
+ * A COSE public key as a Node key, and its algorithm: only those taken, each with the key type, curve, and
  * fields its algorithm needs (any others are ignored). P-256 points must be on the curve; an Ed25519 key is taken as
  * given, since a bad one only harms whoever added it.
  */
@@ -185,7 +195,12 @@ export function publicKeyOf(cose: Map<number | string, Cbor>): { key: KeyObject;
   if (!isAlgorithm(algorithm)) throw new Error("public key of an algorithm not taken");
   const b64 = (bytes: Buffer) => bytes.toString("base64url");
   let jwk: JsonWebKey;
-  if (algorithm === ALGORITHMS.EdDSA) {
+  const mlDsa = ML_DSA.get(algorithm);
+  if (mlDsa) {
+    // RFC 9964: key type AKP (7), and the public key, of exactly its size's length, at -1.
+    if (kty !== 7) throw new Error("ML-DSA key that isn't AKP");
+    jwk = { kty: "AKP", alg: mlDsa.name, pub: b64(bytesOf(cose, -1, mlDsa.bytes)) };
+  } else if (algorithm === ALGORITHMS.EdDSA) {
     if (kty !== 1 || cose.get(-1) !== 6) throw new Error("EdDSA key that isn't Ed25519");
     jwk = { kty: "OKP", crv: "Ed25519", x: b64(bytesOf(cose, -2, 32)) };
   } else if (algorithm === ALGORITHMS.ES256) {
@@ -206,10 +221,13 @@ export function publicKeyOf(cose: Map<number | string, Cbor>): { key: KeyObject;
   return { key: createPublicKey({ key: jwk, format: "jwk" }), algorithm };
 }
 
-/** Whether `signature` is `key`'s, over `data`, by `algorithm`. ES256 signatures are DER, as WebAuthn sends them. */
+/**
+ * Whether `signature` is `key`'s, over `data`, by `algorithm`. ES256 signatures are DER, as WebAuthn sends them; ML-DSA
+ * signs the data itself, with an empty context (RFC 9964), as Node does unless told otherwise.
+ */
 export function signedBy(key: KeyObject, algorithm: Algorithm, data: Buffer, signature: Buffer): boolean {
   try {
-    if (algorithm === ALGORITHMS.EdDSA) return verify(null, data, key, signature);
+    if (algorithm === ALGORITHMS.EdDSA || ML_DSA.has(algorithm)) return verify(null, data, key, signature);
     if (algorithm === ALGORITHMS.ES256) return verify("sha256", data, { key, dsaEncoding: "der" }, signature);
     return verify("sha256", data, key, signature);
   } catch {
@@ -233,6 +251,9 @@ export function relyingParty(origin: string): RelyingParty {
 }
 
 const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest();
+
+/** The longest signature taken, in bytes: ML-DSA-87's (FIPS 204). */
+const LONGEST_SIGNATURE = 4627;
 
 /**
  * The browser's client data (steps 7.1.5 to 7.1.10 and 7.2.10 to 7.2.14): of `type`, from exactly `origin`, not
@@ -307,7 +328,7 @@ export function checkAssertion(given: PasskeyAssertion, party: RelyingParty, sto
   if (!isAlgorithm(stored.algorithm)) throw new Error("stored key of an algorithm not taken");
   const key = createPublicKey({ key: stored.publicKey, format: "der", type: "spki" });
   // Signed over the authenticator data and the client data's hash, both exactly as received.
-  if (!signedBy(key, stored.algorithm, Buffer.concat([authData, sha256(clientData)]), fromBase64url(given.signature))) {
+  if (!signedBy(key, stored.algorithm, Buffer.concat([authData, sha256(clientData)]), fromBase64url(given.signature, LONGEST_SIGNATURE))) {
     throw new Error("not signed by this passkey");
   }
   return { challenge, counter: data.counter };

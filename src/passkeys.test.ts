@@ -43,7 +43,8 @@ test("the options to make one: for this site, for the account by its id (never i
   assert.equal(Buffer.from(options.user.id, "base64url").toString(), ann.id);
   assert.deepEqual(
     options.pubKeyCredParams.map((p) => p.alg),
-    [-8, -7, -257],
+    [-49, -50, -48, -8, -7, -257],
+    "post-quantum (ML-DSA) first, so a device that can make one does; then what every device makes today",
   );
   assert.deepEqual(options.authenticatorSelection, { residentKey: "required", requireResidentKey: true, userVerification: "required" });
   assert.equal(options.attestation, "none");

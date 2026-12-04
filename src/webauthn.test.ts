@@ -8,6 +8,7 @@ const ORIGIN = "https://app.example.org";
 const party = relyingParty(ORIGIN);
 const challenge = () => randomBytes(32).toString("base64url");
 const b64 = (bytes: Buffer) => bytes.toString("base64url");
+const KINDS = ["ML-DSA-44", "ML-DSA-65", "ML-DSA-87", "ES256", "EdDSA", "RS256"] as const;
 
 test("CBOR: reads what passkeys use, and refuses everything else", () => {
   const map = readCbor(
@@ -67,8 +68,8 @@ test("authenticator data: read whole, with the passkey when made, and nothing le
   assert.throws(() => readAuthenticatorData(long), /wrong length/, "a credential id over 1,023 bytes");
 });
 
-test("public keys: the three algorithms, each with exactly its own key type, curve, and fields", () => {
-  for (const kind of ["ES256", "EdDSA", "RS256"] as const) assert.doesNotThrow(() => publicKeyOf(makeKey(kind).cose), kind);
+test("public keys: the six algorithms, each with exactly its own key type, curve, and fields", () => {
+  for (const kind of KINDS) assert.doesNotThrow(() => publicKeyOf(makeKey(kind).cose), kind);
   const es = makeKey("ES256").cose;
   for (const [change, why] of [
     [(m: Map<number, unknown>) => m.set(3, -35), "ES384, not taken"],
@@ -85,6 +86,34 @@ test("public keys: the three algorithms, each with exactly its own key type, cur
   const rsa = makeKey("RS256").cose as Map<number, unknown>;
   rsa.set(-1, Buffer.alloc(128, 1));
   assert.throws(() => publicKeyOf(rsa as never), /2048/, "RSA under 2048 bits");
+});
+
+test("post-quantum (ML-DSA) keys: of type AKP, with a public key of exactly its size's length, and nothing else in its place", () => {
+  const good = makeKey("ML-DSA-65").cose as Map<number, unknown>;
+  const pub = good.get(-1) as Buffer;
+  for (const [change, why] of [
+    [(m: Map<number, unknown>) => m.set(1, 2), "labelled as an EC key"],
+    [(m: Map<number, unknown>) => m.delete(-1), "no public key"],
+    [(m: Map<number, unknown>) => m.set(-1, pub.subarray(1)), "a byte short"],
+    [(m: Map<number, unknown>) => m.set(-1, Buffer.concat([pub, Buffer.from([0])])), "a byte over"],
+    [(m: Map<number, unknown>) => m.set(-1, pub.toString("base64url")), "a string, not bytes"],
+    [(m: Map<number, unknown>) => m.set(3, -48), "an ML-DSA-65 key labelled as ML-DSA-44"],
+    [(m: Map<number, unknown>) => m.set(3, -51), "a size not taken"],
+  ] as const) {
+    const copy = new Map(good);
+    change(copy);
+    assert.throws(() => publicKeyOf(copy as never), Error, why);
+  }
+});
+
+test("a post-quantum (ML-DSA) sign-in signed by a key of the same size but not this passkey's, or cut short, is refused", () => {
+  const passkey = makePasskey("ML-DSA-87");
+  const stored = checkNewPasskey(passkey.create(challenge(), ORIGIN), party);
+  const signedIn = passkey.get(challenge(), ORIGIN, "u");
+  const signature = Buffer.from(signedIn.signature, "base64url");
+  assert.equal(signature.length, 4627, "ML-DSA-87's signature, the longest taken, is read whole");
+  assert.throws(() => checkAssertion({ ...signedIn, signature: b64(signature.subarray(1)) }, party, stored), /not signed/);
+  assert.throws(() => checkAssertion({ ...signedIn, signature: b64(Buffer.concat([signature, signature])) }, party, stored), /base64url/, "too long to read");
 });
 
 test("client data: only of the right type, from exactly this origin, with a challenge of ours, and not framed by another site", () => {
@@ -105,7 +134,7 @@ test("client data: only of the right type, from exactly this origin, with a chal
 });
 
 test("a new passkey of each algorithm: checked, and its key kept", () => {
-  for (const kind of ["ES256", "EdDSA", "RS256"] as const) {
+  for (const kind of KINDS) {
     const passkey = makePasskey(kind);
     const c = challenge();
     const made = checkNewPasskey(passkey.create(c, ORIGIN), party);
@@ -129,7 +158,7 @@ test("a new passkey is refused when made for another site, or without someone pr
 });
 
 test("a sign-in: checked against the stored key, and refused if anything was changed, or signed by another key", () => {
-  for (const kind of ["ES256", "EdDSA", "RS256"] as const) {
+  for (const kind of KINDS) {
     const passkey = makePasskey(kind, { synced: false });
     const stored = checkNewPasskey(passkey.create(challenge(), ORIGIN), party);
     const c = challenge();

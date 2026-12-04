@@ -28,10 +28,24 @@ export function cbor(value: Cbor): Buffer {
   return Buffer.concat([head(5, value.size), ...[...value].flatMap(([k, v]) => [cbor(k), cbor(v)])]);
 }
 
-export type KeyKind = "ES256" | "EdDSA" | "RS256";
+export type KeyKind = "ES256" | "EdDSA" | "RS256" | "ML-DSA-44" | "ML-DSA-65" | "ML-DSA-87";
+const ML_DSA = { "ML-DSA-44": -48, "ML-DSA-65": -49, "ML-DSA-87": -50 } as const;
+const isMlDsa = (kind: KeyKind): kind is keyof typeof ML_DSA => kind in ML_DSA;
 
 /** A key pair of `kind`, and its public key as COSE. */
 export function makeKey(kind: KeyKind): { privateKey: KeyObject; cose: Map<number, Cbor> } {
+  if (isMlDsa(kind)) {
+    const { privateKey, publicKey } = generateKeyPairSync(kind.toLowerCase() as "ml-dsa-44");
+    const { pub = "" } = publicKey.export({ format: "jwk" }) as { pub?: string };
+    return {
+      privateKey,
+      cose: new Map<number, Cbor>([
+        [1, 7],
+        [3, ML_DSA[kind]],
+        [-1, Buffer.from(pub, "base64url")],
+      ]),
+    };
+  }
   if (kind === "EdDSA") {
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const { x = "" } = publicKey.export({ format: "jwk" });
@@ -125,7 +139,7 @@ export function makePasskey(kind: KeyKind = "ES256", { synced = true } = {}) {
       const data = authData(rpId, { flags, counter });
       const json = clientData("webauthn.get", challenge, origin, client);
       const signed = Buffer.concat([data, sha256(json)]);
-      const signature = kind === "EdDSA" ? sign(null, signed, privateKey) : sign("sha256", signed, privateKey);
+      const signature = kind === "EdDSA" || isMlDsa(kind) ? sign(null, signed, privateKey) : sign("sha256", signed, privateKey);
       return {
         id: id.toString("base64url"),
         clientDataJSON: json.toString("base64url"),

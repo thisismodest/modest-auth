@@ -6,7 +6,7 @@
   "author": "Modest Industries Ltd",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.6"
   },
   "exports": {
     ".": {

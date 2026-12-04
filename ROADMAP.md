@@ -96,15 +96,13 @@ give one).
 - [x] **Tests** with a software authenticator making real keys of each algorithm, each
       check shown to refuse what it should, and the CBOR reader fuzzed.
 - [x] **The example's pages** making and using one with `navigator.credentials`.
+- [x] **Post-quantum passkeys (ML-DSA),** at each of its three sizes (RFC 9964), asked
+      for first, so a device that can make one does, and the rest make what they make
+      today. `node:crypto` checks them (Node 24.6 or later); the two passkey routes read
+      bodies up to 8KB, as their signatures are up to 4.6KB.
 
 ## Next: what passkeys still want
 
-- [ ] **Post-quantum passkeys (ML-DSA),** as a fourth algorithm beside EdDSA, ES256,
-      and RS256: ML-DSA-65 (COSE -49, RFC 9964), its key of type AKP (7) with the public
-      key at -1, and an empty context. `node:crypto` already checks it (from a JWK of type
-      AKP), so it needs no dependency. Wanted once devices make them: so far 1Password
-      does (from 8.12.44), only for sites that list it, and no hardware key ships one.
-      Existing passkeys stay as they are; their owners add an ML-DSA one beside them.
 - [ ] **Recorded answers from real authenticators** (Apple, Google, Windows, a password
       manager, a security key), kept as test data, and the WebAuthn spec's own test
       vectors.

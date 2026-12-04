@@ -1048,6 +1048,23 @@ test("passkeys through the routes: added after a recent sign-in, told to the acc
   assert.deepEqual(messages.at(-1), { kind: "passkey-removed", to: { email: "ann@example.org" } });
 });
 
+test("a post-quantum (ML-DSA) passkey, the largest kind, is added and signs in through the routes; other routes still read only 4KB", async () => {
+  const { auth, send, signUp, forget, token } = setup({ signInWith: ["link", "password", "passkey"] });
+  await signUp("ann@example.org");
+  const userHandle = Buffer.from(must(auth.userOf(token())).id).toString("base64url");
+  const passkey = makePasskey("ML-DSA-87");
+  const options = await send("/auth/passkey-options", {});
+  const added = await send("/auth/add-passkey", { ...passkey.create(String(options.json.challenge), ORIGIN), name: "Laptop" });
+  assert.equal(added.status, 200);
+  forget();
+  const challenge = String((await send("/auth/sign-in-options", {})).json.challenge);
+  const body = passkey.get(challenge, ORIGIN, userHandle);
+  assert.ok(JSON.stringify(body).length > 6000, "over 4KB, as ML-DSA-87's signature makes it");
+  assert.deepEqual((await send("/auth/sign-in-with-passkey", body)).json, { user: { email: "ann@example.org" } });
+  assert.equal((await send("/auth/sign-in-with-passkey", { ...body, signature: "a".repeat(9000) })).status, 413, "over 8KB");
+  assert.equal((await send("/auth/sign-in", { email: "a".repeat(5000) })).status, 413, "a route without passkeys: 4KB");
+});
+
 test("without passkeys, their routes aren't there", async () => {
   const { send, signUp } = setup();
   await signUp("ann@example.org");

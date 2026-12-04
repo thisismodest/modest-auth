@@ -78,7 +78,7 @@
             <pre><code><span class="c">$</span> npm install modest-auth</code></pre>
           </div>
           <p>
-            Node 24 or later, and tested on 24 and 26. The first time <code>node:sqlite</code> is
+            Node 24.6 or later (the first with post-quantum keys), and tested on 24 and 26. The first time <code>node:sqlite</code> is
             used, Node 24 prints a warning that SQLite is experimental: that's Node's own notice about its built-in
             module, not an error. In Node 26, <code>node:sqlite</code> is a release candidate
             (stability 1.2).
@@ -276,7 +276,7 @@ history.<span class="f">replaceState</span>(<span class="k">null</span>, <span c
                 <tr><td><code>busy</code></td><td>503</td><td>Too many sign-ins at once</td></tr>
                 <tr><td><code>cross-site</code></td><td>403</td><td>Not from the site's own pages</td></tr>
                 <tr><td><code>json-only</code></td><td>415</td><td>Not sent as JSON</td></tr>
-                <tr><td><code>too-large</code></td><td>413</td><td>Over 4KB</td></tr>
+                <tr><td><code>too-large</code></td><td>413</td><td>Over 4KB (8KB for a passkey, as post-quantum ones are larger)</td></tr>
                 <tr><td><code>bad-json</code></td><td>400</td><td>Not a JSON object</td></tr>
                 <tr><td><code>incomplete</code></td><td>400</td><td>The request didn't arrive whole</td></tr>
                 <tr><td><code>no-address</code></td><td>400</td><td>Where it came from isn't known</td></tr>

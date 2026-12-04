@@ -65,8 +65,8 @@ safely, this is for you.
   else's.
 - **Getting back in, separate from signing in** (`recovery`): a link to the account's
   email, or, on a passkey-only site, only a link the app's own code makes.
-- **Passkeys** (WebAuthn), checked with nothing but `node:crypto`. Only public keys are
-  kept.
+- **Passkeys** (WebAuthn), checked with nothing but `node:crypto`, and post-quantum
+  (ML-DSA) where the device makes them. Only public keys are kept.
 - **Sessions** in the database, with only a hash of each token kept: sign out, sign out
   everywhere, or see and end any one.
 - **Forgotten passwords;** and **changing the password or email** (as OWASP advises),
@@ -92,7 +92,7 @@ sign-in, from an empty folder to going live.
 npm install modest-auth
 ```
 
-Node 24 or later, and tested on 24 and 26. The first time `node:sqlite` is used, Node
+Node 24.6 or later (the first with post-quantum keys), and tested on 24 and 26. The first time `node:sqlite` is used, Node
 24 prints a warning that SQLite is experimental: that's Node's own notice about its
 built-in module, not an error. In Node 26, `node:sqlite` is a release candidate
 (stability 1.2).
@@ -535,7 +535,9 @@ const current = auth.userOf(readSessionCookie(req.headers.cookie, "https://examp
 - **Passkeys** (WebAuthn), which can't be phished: added after a recent sign-in, and
   used without typing an email (the device offers the site's passkeys). Checked with
   nothing but `node:crypto`, step by step as the spec numbers them; no attestation, which
-  is for organisations that only allow certain hardware. Only public keys are kept, so a
+  is for organisations that only allow certain hardware. A device that can make a
+  post-quantum (ML-DSA) passkey makes one; others make the kinds every device makes
+  today (Ed25519, P-256, or RSA). Only public keys are kept, so a
   copy of the database signs nothing. A counter that doesn't go up, where a passkey
   counts at all, means a copy of it, and is refused. Adding or removing one is told to the
   account's email; removing one signs every other session out; and getting back in by a
