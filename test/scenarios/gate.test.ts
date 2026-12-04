@@ -16,7 +16,9 @@ test("a flood of sign-ins is refused as busy, counting only those checked, the s
   const account = await signUp(h);
   const before = h.events.length;
   const sends: Promise<Answer & { known: boolean }>[] = [];
-  for (let i = 0; i < 60; i++) {
+  // More than may hash or wait on this machine (the gate is sized to it), or nothing would be busy.
+  const flood = HASHING.atOnce + HASHING.waiting + 20;
+  for (let i = 0; i < flood; i++) {
     const known = i % 2 === 0;
     const email = known ? account.email : freshEmail("nobody");
     sends.push(
