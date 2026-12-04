@@ -6,6 +6,36 @@ Every change that affects how it's used, or what it promises. The format follows
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-04
+
+Post-quantum passkeys, and a newer Node. Nothing changes for passkeys already made, nor
+for a site without passkeys, except the Node it needs.
+
+### Upgrading
+
+- **Node 24.22.1 or later, or 26.12.1 or later.** Earlier releases could start every
+  process of an app built from a startup snapshot with the same `randomInt` values
+  (CVE-2026-106074), and sign-in codes are made with `randomInt`.
+- **A proxy or server limit on request bodies** below 8KB, in front of the handler,
+  should let `add-passkey` and `sign-in-with-passkey` through at 8KB, or post-quantum
+  passkeys can't be added or used.
+
+### Added
+
+- **Post-quantum passkeys (ML-DSA),** at each of its three sizes (RFC 9964: ML-DSA-44,
+  -65, and -87). They're asked for first, so a device that can make one does (1Password
+  can, from 8.12.44); the rest make Ed25519, P-256, or RSA ones, as before. Each key
+  must be of type AKP, with a public key of exactly its size's length. A passkey keeps
+  the kind it was made as: to move to a post-quantum one, add it and remove the old one.
+
+### Changed
+
+- **`add-passkey` and `sign-in-with-passkey` read bodies up to 8KB,** as an ML-DSA
+  signature is up to 4.6KB. Every other route still reads 4KB.
+- **What's safe from a quantum computer is said** on the security page, the homepage,
+  and in the threat model: tokens, codes, and passwords are kept only as hashes, and
+  passkeys are post-quantum only where the device makes them so.
+
 ## [0.7.0] - 2026-11-20
 
 Codes, typed instead of opening a sign-in link, and a way for the app's own code to end
