@@ -99,6 +99,12 @@ give one).
 
 ## Next: what passkeys still want
 
+- [ ] **Post-quantum passkeys (ML-DSA),** as a fourth algorithm beside EdDSA, ES256,
+      and RS256: ML-DSA-65 (COSE -49, RFC 9964), its key of type AKP (7) with the public
+      key at -1, and an empty context. `node:crypto` already checks it (from a JWK of type
+      AKP), so it needs no dependency. Wanted once devices make them: so far 1Password
+      does (from 8.12.44), only for sites that list it, and no hardware key ships one.
+      Existing passkeys stay as they are; their owners add an ML-DSA one beside them.
 - [ ] **Recorded answers from real authenticators** (Apple, Google, Windows, a password
       manager, a security key), kept as test data, and the WebAuthn spec's own test
       vectors.

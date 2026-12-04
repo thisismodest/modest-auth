@@ -111,9 +111,14 @@ round modest-auth.
 | Disturbing the app's own requests | The Node adapter doesn't touch a request that isn't for its routes | `node.ts` |
 | Several processes writing at once | WAL, up to two seconds' wait for another writer (set before anything else, so even starting up waits), and a transaction for each change of more than one statement | `auth.ts` |
 | Deleted accounts and old passwords lingering on disk | `secure_delete`, and the WAL emptied into the file after a deletion, a new password, or clearing old links (when nothing else is reading at that moment; otherwise tried again, without waiting, at each clearing until done; never failing the request) | `auth.ts` |
+| A quantum computer, later | What's kept and checked without public keys: 256-bit random tokens, SHA-256, HMAC-SHA256, and scrypt. The best known quantum attack (Grover's) only takes the square root of the work, leaving a token 128 bits, out of reach | `auth.ts`, `passwords.ts` |
 
 ## Known limits
 
+- **Passkeys aren't safe from a quantum computer.** Their signatures are the ones today's
+  devices make (Ed25519, P-256, and RSA), and a large enough quantum computer would
+  break all three. Post-quantum passkeys (ML-DSA) are on the roadmap. A site that signs
+  in by link and password alone uses no public-key cryptography here at all.
 - **Someone with both a copy of the database and the pepper can find a code they asked
   for.** A code is only 6 digits, kept as a hash keyed by the pepper (a secret outside
   the database) with the asking browser's token. With the database alone, that hash

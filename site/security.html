@@ -59,6 +59,7 @@
             <li><a href="#promises">What it promises</a></li>
             <li><a href="#how">How</a></li>
             <li><a href="#limits">What it doesn't do yet</a></li>
+            <li><a href="#quantum">Quantum computers</a></li>
             <li><a href="#practices">How the project stays secure</a></li>
             <li><a href="#report">Reporting a vulnerability</a></li>
         </ol>
@@ -120,6 +121,23 @@
             <li><strong>Letters from other alphabets that look alike</strong> (a Cyrillic "а") make a different account that looks the same.</li>
             <li><strong>An account is only as strong as its way back in:</strong> by default, a link to its email. A site that signs in by passkey alone can choose <code>recovery: "app"</code>, so an inbox is never a way in.</li>
           </ul>
+        </section>
+
+        <section aria-labelledby="quantum">
+          <h2 id="quantum">Quantum computers</h2>
+          <p>
+            What modest-auth keeps and checks on its own is already safe from them. Sessions and emailed links
+            are 256-bit random tokens, kept only as SHA-256 hashes; codes are kept as HMAC-SHA256 hashes; and
+            passwords as scrypt hashes. The best known quantum attack on these only takes the square root of
+            the work, which leaves a 256-bit token as hard to guess as a 128-bit one: still out of reach.
+          </p>
+          <p>
+            Passkeys are the exception. They're checked with the signatures today's devices make (Ed25519,
+            P-256, and RSA), and a large enough quantum computer would break all three. Post-quantum passkeys
+            (ML-DSA) are on the <a href="https://github.com/thisismodest/modest-auth/blob/main/ROADMAP.md">roadmap</a>.
+            Until then, a site that signs in by link and password alone uses no public-key cryptography in
+            modest-auth at all. The connection itself (HTTPS) is the site's own to set up.
+          </p>
         </section>
 
         <section aria-labelledby="practices">
