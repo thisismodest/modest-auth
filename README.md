@@ -92,10 +92,14 @@ sign-in, from an empty folder to going live.
 npm install modest-auth
 ```
 
-Node 24.6 or later (the first with post-quantum keys), and tested on 24 and 26. The first time `node:sqlite` is used, Node
-24 prints a warning that SQLite is experimental: that's Node's own notice about its
-built-in module, not an error. In Node 26, `node:sqlite` is a release candidate
-(stability 1.2).
+Node 24.22.1 or later, or 26.12.1 or later, and tested on 24 and 26. Earlier releases
+could repeat `randomInt` values in an app built from a startup snapshot
+(CVE-2026-106074), and sign-in codes are made with it. Keep Node patched: its own
+security releases protect the server modest-auth runs in.
+
+The first time `node:sqlite` is used, Node 24 prints a warning that SQLite is
+experimental: that's Node's own notice about its built-in module, not an error. In
+Node 26, `node:sqlite` is a release candidate (stability 1.2).
 
 It needs a long-running Node server with a persistent disk: the accounts live in one
 SQLite file. Several processes on one machine can share it; several machines can't (each

@@ -98,7 +98,7 @@ give one).
 - [x] **The example's pages** making and using one with `navigator.credentials`.
 - [x] **Post-quantum passkeys (ML-DSA),** at each of its three sizes (RFC 9964), asked
       for first, so a device that can make one does, and the rest make what they make
-      today. `node:crypto` checks them (Node 24.6 or later); the two passkey routes read
+      today. `node:crypto` checks them; the two passkey routes read
       bodies up to 8KB, as their signatures are up to 4.6KB.
 
 ## Next: what passkeys still want
