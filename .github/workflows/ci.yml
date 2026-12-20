@@ -26,7 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         # Both supported long-term releases (24 is the oldest, as in package.json's
-        # engines), and the latest, to hear early of anything a new one breaks.
+        # engines), and the next, to hear early of anything a new one breaks.
+        # "node" stays the label, as main's required checks know it by that name.
         node: ["24", "26", "node"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,7 +35,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node }}
+          # setup-node 7.2 resolves "node" to the newest stable release, so the next
+          # release is named, with its alphas allowed until it ships. Raise it to 28
+          # once 27 is stable.
+          node-version: ${{ matrix.node == 'node' && '27' || matrix.node }}
+          allow-alpha: ${{ matrix.node == 'node' }}
           cache: npm
       - run: npm ci --ignore-scripts
       - name: No dependencies, only Node's own modules, and no hidden characters
